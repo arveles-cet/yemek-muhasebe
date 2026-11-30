@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#667eea">
+    <meta name="description" content="Yemek siparişi muhasebesi ve maliyet hesaplama">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect fill='%23667eea' width='192' height='192'/><text x='50%' y='50%' font-size='120' dy='.3em' fill='white' text-anchor='middle' dominant-baseline='middle'>🍳</text></svg>">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'><rect fill='%23667eea' width='180' height='180'/><text x='50%' y='50%' font-size='100' dy='.3em' fill='white' text-anchor='middle' dominant-baseline='middle'>🍳</text></svg>">
+    <title>Yemek Muhasebesi</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container { max-width: 1100px; margin: 0 auto; }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 { font-size: 2.2em; margin-bottom: 8px; text-shadow: 2px 2px 4px rgba(0,0,0,0.3); }
+        .header p { font-size: 1.1em; opacity: 0.9; }
+
+        .update-banner {
+            display: none;
+            background: white;
+            border-radius: 10px;
+            padding: 16px 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .update-banner.show { display: flex; }
+        .update-banner .msg { color: #333; font-weight: 600; flex: 1; }
+        .update-banner button { padding: 10px 18px; background: #11998e; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; }
+        .update-banner button:hover { background: #0d7c71; }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .tab-btn {
+            padding: 15px 28px;
+            border: none;
+            background: rgba(255,255,255,0.3);
+            color: white;
+            font-size: 17px;
+            font-weight: bold;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .tab-btn.active, .tab-btn:hover {
+            background: white;
+            color: #667eea;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 15px rgba(0,0,0,0.2);
+        }
+
+        .tab-content {
+            display: none;
+            background: white;
+            border-radius: 15px;
+            padding: 35px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            animation: fadeIn 0.3s;
+        }
+
+        .tab-content.active { display: block; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        h2 { color: #333; margin-bottom: 25px; font-size: 26px; }
+        h3 { color: #667eea; margin-bottom: 15px; font-size: 20px; }
+        h4 { color: #555; margin-bottom: 12px; font-size: 17px; }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 700;
+            color: #444;
+            font-size: 15px;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 14px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 15px;
+            font-family: inherit;
+            transition: all 0.3s;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 10px rgba(102,126,234,0.2);
+            background: #f8f9ff;
+        }
+
+        .form-group { margin-bottom: 15px; }
+
+        .form-row {
+            display: grid;
+            gap: 15px;
+            align-items: flex-end;
+        }
+
+        .cols-3 { grid-template-columns: 1fr 1fr auto; }
+        .cols-4 { grid-template-columns: 2fr 1fr 1fr 1fr auto; }
+        .cols-2 { grid-template-columns: 1fr auto; }
+
+        @media (max-width: 768px) {
+            .cols-3, .cols-4, .cols-2 { grid-template-columns: 1fr; }
+        }
+
+        button {
+            padding: 14px 25px;
+            border: none;
+            background: #667eea;
+            color: white;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 15px;
+            white-space: nowrap;
+        }
+
+        button:hover { background: #764ba2; transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
+
+        .btn-red { background: #ff6b6b; }
+        .btn-red:hover { background: #e55; }
+        .btn-green { background: #11998e; }
+        .btn-green:hover { background: #0d7c71; }
+        .btn-sm { padding: 10px 16px; font-size: 14px; }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 35px;
+        }
+
+        .stat-card {
+            padding: 28px;
+            border-radius: 12px;
+            color: white;
+            text-align: center;
+            box-shadow: 0 6px 18px rgba(0,0,0,0.12);
+        }
+
+        .stat-card h3 { font-size: 13px; opacity: 0.9; margin-bottom: 12px; text-transform: uppercase; letter-spacing: 1px; color: white; }
+        .stat-card .val { font-size: 34px; font-weight: bold; }
+        .sc-purple { background: linear-gradient(135deg, #667eea, #764ba2); }
+        .sc-green  { background: linear-gradient(135deg, #11998e, #38ef7d); }
+        .sc-pink   { background: linear-gradient(135deg, #f093fb, #f5576c); }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        thead { background: #f5f5f5; }
+        th { padding: 16px; text-align: left; font-weight: 700; color: #333; border-bottom: 3px solid #667eea; font-size: 14px; }
+        td { padding: 16px; border-bottom: 1px solid #eee; font-size: 14px; }
+        tr:hover td { background: #fafafa; }
+
+        .box {
+            background: #f9f9f9;
+            padding: 25px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+        }
+
+        .info-box {
+            background: #e8f4fd;
+            border-left: 4px solid #2196f3;
+            padding: 14px 18px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            color: #1565c0;
+            font-size: 15px;
+            line-height: 1.6;
+        }
+
+        .recipe-card {
+            border: 2px solid #e8e8f0;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            overflow: hidden;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.07);
+        }
+
+        .recipe-header {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 18px 22px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .recipe-header h3 { color: white; margin: 0; font-size: 19px; }
+        .recipe-header span { opacity: 0.85; font-size: 14px; }
+
+        .recipe-body { padding: 22px; }
+
+        .ingredient-row {
+            background: #f8f8ff;
+            border: 1px solid #e8e8f0;
+            border-radius: 8px;
+            padding: 14px 18px;
+            margin-bottom: 10px;
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr 1fr auto;
+            gap: 10px;
+            align-items: center;
+            font-size: 14px;
+        }
+
+        @media (max-width: 900px) {
+            .ingredient-row { grid-template-columns: 1fr 1fr; }
+        }
+
+        .ing-label { font-size: 11px; color: #999; font-weight: 700; text-transform: uppercase; margin-bottom: 2px; }
+        .ing-val { font-size: 15px; color: #333; font-weight: 600; }
+
+        .total-bar {
+            background: linear-gradient(135deg, #667eea11, #764ba211);
+            border-top: 2px solid #667eea33;
+            padding: 16px 22px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 700;
+            font-size: 17px;
+        }
+
+        .total-bar .price { color: #f5576c; font-size: 26px; }
+
+        .add-ing-form {
+            border: 2px dashed #667eea55;
+            border-radius: 10px;
+            padding: 18px;
+            margin-top: 15px;
+            background: #fbfbff;
+        }
+
+        .add-ing-form h4 { color: #667eea; margin-bottom: 12px; font-size: 15px; }
+
+        .modal-bg {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-bg.show { display: flex; }
+
+        .modal {
+            background: white;
+            border-radius: 15px;
+            padding: 35px;
+            width: 90%;
+            max-width: 600px;
+            max-height: 85vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            animation: fadeIn 0.3s;
+        }
+
+        .modal h3 { margin-bottom: 20px; font-size: 22px; }
+
+        .modal-ing-row {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr 1fr;
+            gap: 10px;
+            align-items: flex-start;
+            margin-bottom: 15px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .modal-ing-row label { font-size: 13px; }
+        .modal-ing-row .ing-name { font-weight: 600; font-size: 16px; padding-top: 8px; color: #333; }
+        .modal-ing-row .ing-unit-ref { font-size: 12px; color: #888; margin-top: 3px; }
+
+        .modal-total {
+            background: linear-gradient(135deg, #f8f0ff, #fff0f8);
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        .modal-total .big { font-size: 36px; font-weight: bold; color: #f5576c; }
+        .modal-total p { color: #666; margin-bottom: 8px; font-size: 15px; }
+
+        .modal-btns { display: flex; gap: 12px; margin-top: 20px; }
+        .modal-btns button { flex: 1; }
+
+        .history-entry {
+            background: #f9f9f9;
+            border-left: 4px solid #667eea;
+            border-radius: 6px;
+            padding: 14px 18px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .history-entry .date { font-size: 13px; color: #888; }
+        .history-entry .cost { font-weight: 700; color: #f5576c; font-size: 18px; }
+
+        .notification {
+            position: fixed;
+            top: 20px; right: 20px;
+            background: white;
+            padding: 18px 22px;
+            border-radius: 10px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.18);
+            z-index: 9999;
+            font-weight: 600;
+            font-size: 15px;
+            animation: slideIn 0.3s;
+            max-width: 350px;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(400px); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        .notification.success { border-left: 5px solid #11998e; color: #11998e; }
+        .notification.error   { border-left: 5px solid #ff6b6b; color: #ff6b6b; }
+
+        .empty { text-align: center; padding: 40px; color: #bbb; font-size: 17px; }
+
+        .filter-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr auto auto;
+            gap: 12px;
+            margin-bottom: 20px;
+            align-items: flex-end;
+        }
+
+        @media (max-width: 768px) {
+            .filter-row { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div id="updateBanner" class="update-banner">
+        <span class="msg">📲 Yeni sürüm mevcut!</span>
+        <button onclick="updateApp()">Güncelle</button>
+    </div>
+
+    <div class="header">
+        <h1>🍳 Yemek Muhasebesi</h1>
+        <p>Masraf, gelir, kâr takibi & Yemek maliyet hesaplama</p>
+    </div>
+
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('muhasebe', this)">📊 Muhasebe</button>
+        <button class="tab-btn" onclick="switchTab('tarifler', this)">📖 Tarifler & Maliyet</button>
+    </div>
+
+    <!-- ===== MUHASEBE ===== -->
+    <div id="muhasebe" class="tab-content active">
+        <h2>Masraf & Gelir Takibi</h2>
+
+        <div class="stats">
+            <div class="stat-card sc-purple">
+                <h3>Toplam Masraf</h3>
+                <div class="val" id="totalExpense">0,00 ₺</div>
+            </div>
+            <div class="stat-card sc-green">
+                <h3>Toplam Gelir</h3>
+                <div class="val" id="totalIncome">0,00 ₺</div>
+            </div>
+            <div class="stat-card sc-pink">
+                <h3>Net Kâr</h3>
+                <div class="val" id="totalProfit">0,00 ₺</div>
+            </div>
+        </div>
+
+        <div class="box">
+            <h3>➕ Masraf Ekle</h3>
+            <div class="form-row cols-3">
+                <div>
+                    <label>Ürün Adı</label>
+                    <input type="text" id="expName" placeholder="Domates, Tavuk, Un...">
+                </div>
+                <div>
+                    <label>Fiyat (₺)</label>
+                    <input type="number" id="expPrice" placeholder="0.00" step="0.01" min="0">
+                </div>
+                <div>
+                    <label>Tarih</label>
+                    <input type="date" id="expDate">
+                </div>
+                <button onclick="addExpense()">Ekle</button>
+            </div>
+        </div>
+
+        <div class="box">
+            <h3>💰 Gelir Ekle</h3>
+            <div class="form-row cols-3">
+                <div>
+                    <label>Açıklama</label>
+                    <input type="text" id="incName" placeholder="Pide siparişi, Salata...">
+                </div>
+                <div>
+                    <label>Tutar (₺)</label>
+                    <input type="number" id="incAmount" placeholder="0.00" step="0.01" min="0">
+                </div>
+                <div>
+                    <label>Tarih</label>
+                    <input type="date" id="incDate">
+                </div>
+                <button onclick="addIncome()">Ekle</button>
+            </div>
+        </div>
+
+        <div class="filter-row">
+            <div>
+                <label>Başlangıç Tarihi</label>
+                <input type="date" id="fStart">
+            </div>
+            <div>
+                <label>Bitiş Tarihi</label>
+                <input type="date" id="fEnd">
+            </div>
+            <button onclick="applyFilter()" style="margin-top:23px;">Filtrele</button>
+            <button onclick="clearFilter()" class="btn-green" style="margin-top:23px;">Tümünü Göster</button>
+        </div>
+
+        <h3>📋 Masraflar</h3>
+        <table>
+            <thead><tr><th>Tarih</th><th>Ürün</th><th>Fiyat</th><th></th></tr></thead>
+            <tbody id="expBody"></tbody>
+        </table>
+
+        <h3 style="margin-top:35px;">📈 Gelirler</h3>
+        <table>
+            <thead><tr><th>Tarih</th><th>Açıklama</th><th>Tutar</th><th></th></tr></thead>
+            <tbody id="incBody"></tbody>
+        </table>
+    </div>
+
+    <!-- ===== TARİFLER ===== -->
+    <div id="tarifler" class="tab-content">
+        <h2>📖 Tarifler & Maliyet Hesaplama</h2>
+
+        <div class="info-box">
+            💡 <strong>Nasıl çalışır?</strong> Tarifi bir kez oluştur, malzemeleri gir. Sonra her sipariş için 
+            <em>"Bu tarifte hesapla"</em> butonuna bas, o günkü fiyatları gir, maliyet otomatik hesaplanır.
+        </div>
+
+        <div class="box">
+            <h3>➕ Yeni Tarif Oluştur</h3>
+            <div class="form-row cols-2">
+                <div>
+                    <label>Tarif Adı</label>
+                    <input type="text" id="recipeName" placeholder="Kıymalı Pide, Mercimek Çorbası...">
+                </div>
+                <button onclick="addRecipe()" style="margin-top:23px;">Tarif Oluştur</button>
+            </div>
+        </div>
+
+        <div id="recipeList">
+            <div class="empty">Henüz tarif yok. Yukarıdan yeni tarif ekleyin.</div>
+        </div>
+    </div>
+</div>
+
+<!-- Hesaplama Modalı -->
+<div class="modal-bg" id="calcModal">
+    <div class="modal">
+        <h3 id="modalTitle">Maliyet Hesapla</h3>
+        <p style="color:#888; margin-bottom:20px; font-size:14px;">Her malzeme için aldığınız birim fiyatı girin. Kullandığınız miktar otomatik okunacak.</p>
+        <div id="modalIngredients"></div>
+        <div class="modal-total">
+            <p>Toplam Maliyet</p>
+            <div class="big" id="modalTotal">0,00 ₺</div>
+        </div>
+        <div class="modal-btns">
+            <button class="btn-green" onclick="saveCalcResult()">💾 Kaydet</button>
+            <button class="btn-red" onclick="closeModal()">İptal</button>
+        </div>
+    </div>
+</div>
+
+<script>
+// ===== SERVICE WORKER =====
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js').then(reg => {
+            console.log('Service Worker kaydedildi');
+            
+            // Güncelleme kontrolü
+            reg.addEventListener('updatefound', () => {
+                const newWorker = reg.installing;
+                newWorker.addEventListener('statechange', () => {
+                    if (newWorker.state === 'activated') {
+                        document.getElementById('updateBanner').classList.add('show');
+                    }
+                });
+            });
+
+            // Başlangıçta güncelleme kontrolü
+            reg.update();
+        });
+    });
+}
+
+function updateApp() {
+    window.location.reload();
+}
+
+// ===== DEPOLAMA =====
+const db = {
+    get: k => JSON.parse(localStorage.getItem(k)) || [],
+    set: (k, v) => localStorage.setItem(k, JSON.stringify(v))
+};
+
+// ===== YARDIMCI =====
+function tl(n) {
+    return Number(n).toLocaleString('tr-TR', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' ₺';
+}
+
+function today() {
+    return new Date().toISOString().split('T')[0];
+}
+
+function dateLabel(d) {
+    return new Date(d + 'T12:00:00').toLocaleDateString('tr-TR');
+}
+
+function notify(msg, type = 'success') {
+    const el = document.createElement('div');
+    el.className = `notification ${type}`;
+    el.textContent = msg;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 3000);
+}
+
+// ===== TAB =====
+function switchTab(name, btn) {
+    document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(name).classList.add('active');
+    btn.classList.add('active');
+    if (name === 'tarifler') renderRecipes();
+}
+
+// ===== MUHASEBE =====
+function addExpense() {
+    const name  = document.getElementById('expName').value.trim();
+    const price = parseFloat(document.getElementById('expPrice').value);
+    const date  = document.getElementById('expDate').value;
+    if (!name || !price || price <= 0 || !date) { notify('Tüm alanları doldurun', 'error'); return; }
+    const list = db.get('expenses');
+    list.push({ id: Date.now(), name, price, date });
+    db.set('expenses', list);
+    document.getElementById('expName').value = '';
+    document.getElementById('expPrice').value = '';
+    document.getElementById('expDate').value = today();
+    notify('✓ Masraf eklendi');
+    updateStats(); renderExpenses();
+}
+
+function addIncome() {
+    const name   = document.getElementById('incName').value.trim();
+    const amount = parseFloat(document.getElementById('incAmount').value);
+    const date   = document.getElementById('incDate').value;
+    if (!name || !amount || amount <= 0 || !date) { notify('Tüm alanları doldurun', 'error'); return; }
+    const list = db.get('incomes');
+    list.push({ id: Date.now(), name, amount, date });
+    db.set('incomes', list);
+    document.getElementById('incName').value = '';
+    document.getElementById('incAmount').value = '';
+    document.getElementById('incDate').value = today();
+    notify('✓ Gelir eklendi');
+    updateStats(); renderIncomes();
+}
+
+function deleteExpense(id) {
+    if (!confirm('Bu masrafı silmek istiyor musunuz?')) return;
+    db.set('expenses', db.get('expenses').filter(e => e.id !== id));
+    notify('✓ Silindi'); updateStats(); renderExpenses();
+}
+
+function deleteIncome(id) {
+    if (!confirm('Bu geliri silmek istiyor musunuz?')) return;
+    db.set('incomes', db.get('incomes').filter(i => i.id !== id));
+    notify('✓ Silindi'); updateStats(); renderIncomes();
+}
+
+function updateStats(expData, incData) {
+    const expenses = expData || db.get('expenses');
+    const incomes  = incData  || db.get('incomes');
+    const totalExp = expenses.reduce((s, e) => s + e.price,  0);
+    const totalInc = incomes.reduce((s, i)  => s + i.amount, 0);
+    document.getElementById('totalExpense').textContent = tl(totalExp);
+    document.getElementById('totalIncome').textContent  = tl(totalInc);
+    document.getElementById('totalProfit').textContent  = tl(totalInc - totalExp);
+}
+
+function renderExpenses(data) {
+    const list = (data || db.get('expenses')).sort((a,b) => b.date.localeCompare(a.date));
+    const tbody = document.getElementById('expBody');
+    if (!list.length) { tbody.innerHTML = `<tr><td colspan="4" class="empty">Kayıt yok</td></tr>`; return; }
+    tbody.innerHTML = list.map(e => `
+        <tr>
+            <td>${dateLabel(e.date)}</td>
+            <td>${e.name}</td>
+            <td><strong>${tl(e.price)}</strong></td>
+            <td><button class="btn-red btn-sm" onclick="deleteExpense(${e.id})">Sil</button></td>
+        </tr>`).join('');
+}
+
+function renderIncomes(data) {
+    const list = (data || db.get('incomes')).sort((a,b) => b.date.localeCompare(a.date));
+    const tbody = document.getElementById('incBody');
+    if (!list.length) { tbody.innerHTML = `<tr><td colspan="4" class="empty">Kayıt yok</td></tr>`; return; }
+    tbody.innerHTML = list.map(i => `
+        <tr>
+            <td>${dateLabel(i.date)}</td>
+            <td>${i.name}</td>
+            <td><strong>${tl(i.amount)}</strong></td>
+            <td><button class="btn-red btn-sm" onclick="deleteIncome(${i.id})">Sil</button></td>
+        </tr>`).join('');
+}
+
+function applyFilter() {
+    const s = document.getElementById('fStart').value;
+    const e = document.getElementById('fEnd').value;
+    if (!s || !e) { notify('Tarih aralığı seçin', 'error'); return; }
+    const exp = db.get('expenses').filter(x => x.date >= s && x.date <= e);
+    const inc = db.get('incomes').filter(x => x.date >= s && x.date <= e);
+    renderExpenses(exp); renderIncomes(inc); updateStats(exp, inc);
+    notify(`${dateLabel(s)} – ${dateLabel(e)} arası gösteriliyor`);
+}
+
+function clearFilter() {
+    document.getElementById('fStart').value = '';
+    document.getElementById('fEnd').value = '';
+    updateStats(); renderExpenses(); renderIncomes();
+}
+
+// ===== TARİFLER =====
+function addRecipe() {
+    const name = document.getElementById('recipeName').value.trim();
+    if (!name) { notify('Tarif adı girin', 'error'); return; }
+    const recipes = db.get('recipes');
+    if (recipes.find(r => r.name.toLowerCase() === name.toLowerCase())) {
+        notify('Bu isimde tarif zaten var', 'error'); return;
+    }
+    recipes.push({ id: Date.now(), name, ingredients: [], history: [] });
+    db.set('recipes', recipes);
+    document.getElementById('recipeName').value = '';
+    notify('✓ Tarif oluşturuldu');
+    renderRecipes();
+}
+
+function deleteRecipe(id) {
+    if (!confirm('Bu tarifi silmek istiyor musunuz?')) return;
+    db.set('recipes', db.get('recipes').filter(r => r.id !== id));
+    notify('✓ Tarif silindi'); renderRecipes();
+}
+
+function addIngredient(recipeId) {
+    const name     = document.getElementById(`ing-name-${recipeId}`).value.trim();
+    const qty      = parseFloat(document.getElementById(`ing-qty-${recipeId}`).value);
+    const unit     = document.getElementById(`ing-unit-${recipeId}`).value;
+
+    if (!name || !qty || qty <= 0) { notify('Malzeme adı ve miktar zorunlu', 'error'); return; }
+
+    const recipes = db.get('recipes');
+    const recipe  = recipes.find(r => r.id === recipeId);
+    if (!recipe) return;
+
+    recipe.ingredients.push({ id: Date.now(), name, qty, unit });
+    db.set('recipes', recipes);
+
+    document.getElementById(`ing-name-${recipeId}`).value = '';
+    document.getElementById(`ing-qty-${recipeId}`).value  = '';
+    notify('✓ Malzeme eklendi');
+    renderRecipes();
+}
+
+function deleteIngredient(recipeId, ingId) {
+    const recipes = db.get('recipes');
+    const recipe  = recipes.find(r => r.id === recipeId);
+    if (!recipe) return;
+    recipe.ingredients = recipe.ingredients.filter(i => i.id !== ingId);
+    db.set('recipes', recipes);
+    notify('✓ Malzeme silindi');
+    renderRecipes();
+}
+
+function renderRecipes() {
+    const recipes = db.get('recipes');
+    const container = document.getElementById('recipeList');
+
+    if (!recipes.length) {
+        container.innerHTML = '<div class="empty">Henüz tarif yok. Yukarıdan yeni tarif ekleyin.</div>';
+        return;
+    }
+
+    container.innerHTML = recipes.map(recipe => {
+        const ingRows = recipe.ingredients.length
+            ? recipe.ingredients.map(ing => `
+                <div class="ingredient-row">
+                    <div><div class="ing-label">Malzeme</div><div class="ing-val">${ing.name}</div></div>
+                    <div><div class="ing-label">Miktar</div><div class="ing-val">${ing.qty} ${ing.unit}</div></div>
+                    <div><div class="ing-label">Birim</div><div class="ing-val">${ing.unit}</div></div>
+                    <div></div>
+                    <button class="btn-red btn-sm" onclick="deleteIngredient(${recipe.id}, ${ing.id})">Sil</button>
+                </div>`).join('')
+            : '<div style="color:#bbb; padding:12px; text-align:center;">Henüz malzeme yok</div>';
+
+        const histRows = recipe.history && recipe.history.length
+            ? recipe.history.slice().reverse().slice(0, 5).map(h => `
+                <div class="history-entry">
+                    <div>
+                        <div style="font-weight:600;">${recipe.name}</div>
+                        <div class="date">${dateLabel(h.date)}</div>
+                    </div>
+                    <div class="cost">${tl(h.total)}</div>
+                </div>`).join('')
+            : '<div style="color:#bbb; padding:10px; text-align:center; font-size:14px;">Hesaplama geçmişi yok</div>';
+
+        return `
+        <div class="recipe-card">
+            <div class="recipe-header">
+                <div>
+                    <h3>${recipe.name}</h3>
+                    <span>${recipe.ingredients.length} malzeme</span>
+                </div>
+                <div style="display:flex; gap:10px; align-items:center;">
+                    <button class="btn-green btn-sm" onclick="openCalcModal(${recipe.id})">🧮 Maliyet Hesapla</button>
+                    <button class="btn-red btn-sm" onclick="deleteRecipe(${recipe.id})">Sil</button>
+                </div>
+            </div>
+            <div class="recipe-body">
+                <h4>📝 Malzemeler</h4>
+                ${ingRows}
+
+                <div class="add-ing-form">
+                    <h4>➕ Malzeme Ekle</h4>
+                    <div class="form-row cols-4">
+                        <div>
+                            <label>Malzeme Adı</label>
+                            <input type="text" id="ing-name-${recipe.id}" placeholder="Domates, Kıyma...">
+                        </div>
+                        <div>
+                            <label>Miktar</label>
+                            <input type="number" id="ing-qty-${recipe.id}" placeholder="0.5" step="0.01" min="0">
+                        </div>
+                        <div>
+                            <label>Birim</label>
+                            <select id="ing-unit-${recipe.id}">
+                                <option value="kg">kg</option>
+                                <option value="litre">litre</option>
+                                <option value="gram">gram</option>
+                                <option value="ml">ml</option>
+                                <option value="adet">adet</option>
+                                <option value="demet">demet</option>
+                                <option value="çay kaşığı">çay kaşığı</option>
+                                <option value="yemek kaşığı">yemek kaşığı</option>
+                            </select>
+                        </div>
+                        <div></div>
+                        <button onclick="addIngredient(${recipe.id})" style="margin-top:23px;">Ekle</button>
+                    </div>
+                    <div style="color:#888; font-size:13px; margin-top:10px;">
+                        💡 Tarife ne kadar kullandığını gir. Fiyatı hesaplama sırasında soracağım.
+                    </div>
+                </div>
+
+                <h4 style="margin-top:25px;">🕐 Son Hesaplamalar</h4>
+                ${histRows}
+            </div>
+        </div>`;
+    }).join('');
+}
+
+// ===== HESAPLAMA MODALI =====
+let activeRecipeId = null;
+
+function openCalcModal(recipeId) {
+    const recipes = db.get('recipes');
+    const recipe  = recipes.find(r => r.id === recipeId);
+    if (!recipe) return;
+
+    if (!recipe.ingredients.length) {
+        notify('Önce malzeme ekleyin', 'error'); return;
+    }
+
+    activeRecipeId = recipeId;
+    document.getElementById('modalTitle').textContent = `🧮 ${recipe.name} — Maliyet Hesapla`;
+
+    const container = document.getElementById('modalIngredients');
+    container.innerHTML = recipe.ingredients.map(ing => `
+        <div class="modal-ing-row">
+            <div>
+                <div class="ing-name">${ing.name}</div>
+                <div class="ing-unit-ref">Kullanılan: ${ing.qty} ${ing.unit}</div>
+            </div>
+            <div>
+                <label>1 ${ing.unit} kaç ₺?</label>
+                <input type="number" id="price-${ing.id}" placeholder="0.00" step="0.01" min="0"
+                    oninput="recalcModal()">
+            </div>
+            <div>
+                <label>Kullanılan</label>
+                <input type="number" id="used-${ing.id}" value="${ing.qty}" step="0.01" min="0"
+                    oninput="recalcModal()">
+            </div>
+            <div>
+                <label>Birim</label>
+                <div style="padding:14px 0; font-weight:600; color:#667eea;">${ing.unit}</div>
+            </div>
+        </div>
+    `).join('');
+
+    document.getElementById('modalTotal').textContent = '0,00 ₺';
+    document.getElementById('calcModal').classList.add('show');
+}
+
+function recalcModal() {
+    const recipes = db.get('recipes');
+    const recipe  = recipes.find(r => r.id === activeRecipeId);
+    if (!recipe) return;
+
+    let total = 0;
+    recipe.ingredients.forEach(ing => {
+        const price = parseFloat(document.getElementById(`price-${ing.id}`)?.value) || 0;
+        const used  = parseFloat(document.getElementById(`used-${ing.id}`)?.value)  || 0;
+        total += price * used;
+    });
+
+    document.getElementById('modalTotal').textContent = tl(total);
+}
+
+function saveCalcResult() {
+    const recipes = db.get('recipes');
+    const recipe  = recipes.find(r => r.id === activeRecipeId);
+    if (!recipe) return;
+
+    let total = 0;
+    recipe.ingredients.forEach(ing => {
+        const price = parseFloat(document.getElementById(`price-${ing.id}`)?.value) || 0;
+        const used  = parseFloat(document.getElementById(`used-${ing.id}`)?.value)  || 0;
+        total += price * used;
+    });
+
+    if (total <= 0) { notify('Önce fiyatları girin', 'error'); return; }
+
+    if (!recipe.history) recipe.history = [];
+    recipe.history.push({ date: today(), total });
+    db.set('recipes', recipes);
+
+    closeModal();
+    notify(`✓ ${recipe.name} maliyeti kaydedildi: ${tl(total)}`);
+    renderRecipes();
+}
+
+function closeModal() {
+    document.getElementById('calcModal').classList.remove('show');
+    activeRecipeId = null;
+}
+
+document.getElementById('calcModal').addEventListener('click', function(e) {
+    if (e.target === this) closeModal();
+});
+
+// ===== BAŞLANGIÇ =====
+document.getElementById('expDate').value = today();
+document.getElementById('incDate').value = today();
+
+window.addEventListener('load', () => {
+    updateStats();
+    renderExpenses();
+    renderIncomes();
+});
+</script>
+</body>
+</html>
